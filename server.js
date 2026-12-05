@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -5,13 +6,14 @@ const fs = require("fs");
 const path = require("path");
 const connectDB = require("./config/db");
 
-// Load env vars
+// Load environment variables
 dotenv.config();
 
 // Connect to database
 connectDB();
 
 const app = express();
+
 const frontendBuildPath = path.join(__dirname, "..", "frontend", "build");
 
 // Middleware
@@ -22,7 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 // Serve uploaded images
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Serve the built frontend app when available
+// Serve frontend build when available
 if (fs.existsSync(frontendBuildPath)) {
   app.use(express.static(frontendBuildPath));
 }
@@ -35,32 +37,40 @@ app.use("/api/wishlist", require("./routes/wishlistRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api/contacts", require("./routes/contactRoutes"));
 
-// Health check
+// Health Check
 app.get("/api/health", (req, res) => {
-  res.json({ status: "OK", message: "SHOPPER API is running 🚀" });
+  res.json({
+    status: "OK",
+    message: "SHOPPER API is running 🚀"
+  });
 });
 
-// Fallback for client-side routing
-app.get("*", (req, res, next) => {
+// Fallback for React client-side routing (Express 5)
+app.get("/{*splat}", (req, res, next) => {
   if (req.path.startsWith("/api/")) {
     return next();
   }
 
-  if (fs.existsSync(path.join(frontendBuildPath, "index.html"))) {
-    return res.sendFile(path.join(frontendBuildPath, "index.html"));
+  const indexPath = path.join(frontendBuildPath, "index.html");
+
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
   }
 
   return res.status(404).send("Not Found");
 });
 
-// Error handling middleware
+// Error Handling Middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res
-    .status(500)
-    .json({ message: "Something went wrong!", error: err.message });
+
+  res.status(500).json({
+    message: "Something went wrong!",
+    error: err.message
+  });
 });
 
+// Start Server
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
